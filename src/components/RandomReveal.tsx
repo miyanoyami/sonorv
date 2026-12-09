@@ -36,16 +36,18 @@ const RandomReveal: React.FC<Props> = ({ pick, pool }) => {
     }
     return picked
   })
+  // 視差効果を減らす設定のときや候補がいないときは演出せずに結果を出す
+  const [skip] = useState<boolean>(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || reel.length === 0
+  )
   const [ready, setReady] = useState(false)
   const [index, setIndex] = useState(-1)
-  const [done, setDone] = useState(false)
+  const [finished, setFinished] = useState(false)
+  const done = skip || finished
 
   // アイコンを先読みしてから回し始める（読み込み前に回すと画像が切り替わらないため）
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || reel.length === 0) {
-      setDone(true)
-      return
-    }
+    if (skip) return
     let cancelled = false
     const timeout = new Promise<void>((resolve) => window.setTimeout(resolve, PRELOAD_TIMEOUT))
     const all = Promise.all([...reel, winner].map((liver) => preload(iconUrl(liver))))
@@ -55,7 +57,7 @@ const RandomReveal: React.FC<Props> = ({ pick, pool }) => {
     return () => {
       cancelled = true
     }
-  }, [reel, winner])
+  }, [skip, reel, winner])
 
   useEffect(() => {
     if (!ready) return
@@ -64,7 +66,7 @@ const RandomReveal: React.FC<Props> = ({ pick, pool }) => {
     let timer = 0
     const tick = () => {
       if (step >= reel.length) {
-        setDone(true)
+        setFinished(true)
         return
       }
       setIndex(step)
