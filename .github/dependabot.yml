@@ -3,22 +3,23 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       timezone: Asia/Tokyo
-    open-pull-requests-limit: 5
     groups:
-      # マイナー・パッチ更新は1つのPRにまとめる
-      npm-minor-and-patch:
-        update-types:
-          - minor
-          - patch
+      # メジャー含め、すべての依存更新を1つのPRにまとめる
+      npm-dependencies:
+        patterns:
+          - "*"
+      # セキュリティ更新も1つのPRにまとめる
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       timezone: Asia/Tokyo
     groups:
       github-actions:
