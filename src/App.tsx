@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { LazyLoadImage } from 'react-lazy-load-image-component'
 import { question } from './types/question.ts'
 import './App.css'
-import 'bulma/css/bulma.css'
 import VTCard from './components/VTCard.tsx'
-import UserCircle from './components/UserCircle.tsx'
-import logo from './assets/logo.png'
+import RandomReveal from './components/RandomReveal.tsx'
+import IconMarquee from './components/IconMarquee.tsx'
+import logo from './assets/logo-dark.png'
 import { Liver } from './types/Liver.ts'
 import livers from './data/vts.json'
 import { createLink, getLiverListFromLink } from './utils/permanentlink.ts'
@@ -146,14 +145,6 @@ function App() {
 
 		setShareText(answer)
 		return answer
-	}
-
-	function getResultsCircle(): Liver[] {
-//		return vts.slice().reverse()
-		// おかわりじゃないとき（新たな選択肢で来た場合）は全データを候補にいれる
-		vts.sort((a, b) => b.score - a.score)
-
-		return vts.slice(0, 32)
 	}
 
 
@@ -494,7 +485,6 @@ function App() {
 	const [isDirectResult, setIsDirectResult] = useState(false)
 
 	const [more, setMore] = useState(false)
-	const [spread, setSpread] = useState(false)
 	const [important, setImportant] = useState(-1)
 	const [choises, setChoises] = useState([
 		0,0,0,0,0,
@@ -574,157 +564,208 @@ function App() {
 		}
 	}, [location.search])
 
+	/** 選択肢の数（「こだわらない」系を除く）に応じて並べ方を決める */
+	function choiceLayout(count: number): string {
+		if (count <= 3) return "is-row"
+		if (count <= 7) return "is-list"
+		return "is-grid"
+	}
+
+	const inQuiz = answerCount >= 0 && answerCount < questions.length
+	const isResult = answerCount === questions.length
+
 	return (
 		<>
-		<div className="container p-1">
-		<div className="container pl-1 pr-1">
-		<a href="/sonorv/">
-		<LazyLoadImage src={logo} width="320px" alt="logo"/>
-		</a>
+		<header className="app-header">
+			<a href="/sonorv/" className="app-logo" aria-label="そのぶい トップへ">
+				<img src={logo} alt="そのぶい / SONOV" />
+			</a>
+		</header>
+
+		<main className="stack">
 
 		{ answerCount == -1 &&
-			<div>
-		<p className="m-plus-rounded-1c-bold">そのぶいはVリスナーの皆さんの好みを選んでもらうことで</p>
-		<p className="m-plus-rounded-1c-bold">好みに合うかもしれない <span className="has-text-info">VTuber</span> をざっくりオススメするサービスです。</p>
-		<p className="m-plus-rounded-1c-bold">現在<span className="has-text-danger"> { vts.length } </span>人の<span className="has-text-info"> VTuber</span> が登録されています。</p>
-		<p  className="m-plus-rounded-1c-regular is-size-7">※なるべく希望に合う人を探すけどピッタリの人が出るとは限りません！！</p>
-		<p  className="m-plus-rounded-1c-regular is-size-7">※VTuberデータの追加はご本人様から<a href="https://x.com/@miyanoyami83" target="_blank">宮乃やみ</a>までご連絡ください。</p>
-		</div>
+			<section className="panel stack fade-in">
+				<p className="hero-lead">
+					そのぶいはVリスナーの皆さんの好みを選んでもらうことで<br />
+					好みに合うかもしれない <span className="hl-cyan">VTuber</span> をざっくりオススメするサービスです。
+				</p>
+
+				<div className="stat">
+					<span className="stat-num hl-coral">{ vts.length }</span>
+					<span className="stat-label">人の <span className="hl-cyan">VTuber</span> が登録されています</span>
+				</div>
+
+				<IconMarquee livers={vts} />
+
+				<div className="row">
+					<button className="btn btn-primary btn-lg" onClick={() => {
+						setAnswerCount(0)
+					}}>はじめる</button>
+					<button className="btn btn-accent btn-lg" onClick={() => {
+						setAnswerCount(-100)
+					}}>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+							<rect x="3" y="3" width="18" height="18" rx="4" />
+							<circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" />
+							<circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" />
+							<circle cx="12" cy="12" r="1.2" fill="currentColor" />
+						</svg>
+						運に任せるぜ！
+					</button>
+				</div>
+
+				<div className="stack" style={{ gap: 8 }}>
+					<div className="search">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+							<circle cx="11" cy="11" r="7" />
+							<path d="M20 20l-3.5-3.5" />
+						</svg>
+						<input
+							placeholder="登録済みの名前を調べる"
+							type="text"
+							aria-label="登録済みの名前を調べる"
+							value={nameFinding}
+							onChange={(event) => {
+								findName(event.target.value)
+							}}
+						/>
+					</div>
+					<div aria-live="polite">
+						{ nameFound && nameFinding !== "" && <span className="chip chip-ok">いるかも</span> }
+						{ !nameFound && <span className="chip chip-ng">いないかも</span> }
+					</div>
+				</div>
+
+				<div>
+					<p className="note">※なるべく希望に合う人を探すけどピッタリの人が出るとは限りません！！全部ぴったりで見つけたいなら普通の検索でいいですからね！</p>
+					<p className="note">※VTuberデータの追加はご本人様から<a href="https://x.com/@miyanoyami83" target="_blank">宮乃やみ</a>までご連絡ください。</p>
+				</div>
+			</section>
 		}
 
-		{ answerCount == -1 &&
-			<div>
-		<button className="m-2 button is-primary is-light m-plus-rounded-1c-bold" onClick={() => {
-			setAnswerCount(0)
-		}
-		}>はじめる</button>
-		<button className="m-2 button is-danger is-light m-plus-rounded-1c-bold" onClick={() => {
-			setAnswerCount(-100)
-		}
-		}>運に任せるぜ！</button>
-		</div>
-		}
-		{
-			answerCount == -1 &&
-				<div className="column is-half is-offset-one-quarter">
-			<input
-			className="input is-small is-info is-rounded"
-			placeholder="登録済みの名前を調べる"
-			type="text"
-			value={nameFinding}
-			onChange={(event) =>{
-				findName(event.target.value)}
-			}/>
+		{ inQuiz &&
+			<div className="progress" aria-label={`${answerCount + 1} / ${questions.length} 問目`}>
+				<div className="progress-meta">
+					<span>質問 <b>{answerCount + 1}</b> / {questions.length}</span>
+					<span>のこり {questions.length - answerCount - 1} 問</span>
+				</div>
+				<div className="progress-bar" aria-hidden="true">
+					{ questions.map((_, i) => (
+						<span key={i} className={
+							"progress-seg" +
+							(i === important ? " is-important" : i < answerCount ? " is-done" : i === answerCount ? " is-current" : "")
+						} />
+					)) }
+				</div>
 			</div>
 		}
-		{
-			answerCount == -1 &&
-				nameFound &&
-				nameFinding !== "" &&
-				<p className="is-size-7 m-plus-rounded-1c-bold">いるかも</p>
-		}
-		{
-			answerCount == -1 &&
-				!nameFound &&
-				<p className="is-size-7 m-plus-rounded-1c-bold">いないかも</p>
-		}
-		<div>
-		{ answerCount >= 0 && important < 0 && answerCount < questions.length &&
-			<button className="m-2 button is-primary is-light m-plus-rounded-1c-regular" onClick={() => {
-			setImportant(answerCount)
-		}
-		}>この質問が一番大事なときに押すボタン</button>
-		}
-		</div>
 
 		{
 			questions.map(
 				(question, i) => {
 					if (answerCount == i) {
 						return (
-							<div key={i} className="card fixed-grid m-2">
-							<p>【{i+1}問目】</p>
-							<p className="is-size-5">{question.q}</p>
-							{
-								question.as.map(
-									(a, j) => {
-										let buttonClass = `button is-medium is-fullwidth has-text-weight-medium`;
-										return (
-											<div key={"sub-" + j} className="cell m-1">
-											<button className={buttonClass} onClick={() =>{
-												handleChoise(j)
-											}
-											}>{a}</button>
-											</div>
-										)}
-								)
-							}
-							</div>
+							<section key={i} className="panel question-card fade-in">
+								<span className="question-no">Q.{String(i+1).padStart(2, "0")}</span>
+								<p className="question-text">{question.q}</p>
+								<div className={"choices " + choiceLayout(question.as.length - 1)}>
+								{
+									question.as.map(
+										(a, j) => (
+											<button
+												key={"sub-" + j}
+												className={"choice" + (j === question.as.length - 1 ? " is-neutral" : "")}
+												style={{ animationDelay: `${j * 30}ms` }}
+												onClick={() => {
+													handleChoise(j)
+												}}
+											>{a}</button>
+										)
+									)
+								}
+								</div>
+							</section>
 						)
 					}
 				}
 			)
-
 		}
 
-		<div>
-		{ answerCount === questions.length && <h2>おすすめのVTuberは......</h2> }
-		{ answerCount === questions.length && <p className="is-size-7">※タップするとチャンネルが開きます</p> }
-		{ answerCount === questions.length && !spread && getAnswers(more).map(vtuber => <VTCard vtuber={vtuber} key={vtuber.name} />) }
-		{ answerCount === questions.length && spread && <UserCircle users={getResultsCircle()} /> }
-		</div>
-		<div>
-		{ answerCount === questions.length && !spread && !more && answers.length > 5 &&
-			<button className="m-2 button is-primary is-light m-plus-rounded-1c-bold" onClick={() => setMore(true)}
-		>おかわりする</button>
+		{ inQuiz && important < 0 &&
+			<button className="btn btn-ghost btn-sm important-toggle" onClick={() => {
+				setImportant(answerCount)
+			}}><span className="star">★</span>この質問が一番大事なときに押すボタン</button>
 		}
-		</div>
-
-		<div>
-		{ answerCount === questions.length && !spread &&
-			<button className="m-2 button is-danger is-light m-plus-rounded-1c-bold" onClick={() => setSpread(true)}
-		>よくばる</button>
-		}
-		</div>
-
-		<div>
-		{ answerCount === questions.length && spread &&
-			<button className="m-2 button is-primary is-light m-plus-rounded-1c-bold" onClick={() => setSpread(false)}
-		>もどる</button>
-		}
-		</div>
-
-		<div>
-		{ answerCount === -100 && <h2 className="m-plus-rounded-1c-regular">ランダムに選ばれたVTuberは......</h2>}
-		{ answerCount === -100 && <p className="is-size-7 m-plus-rounded-1c-regular">※タップするとチャンネルが開きます</p> }
-		{ answerCount === -100 && <VTCard vtuber={randomPickVT()} /> }
-		</div>
-
-		{ answerCount === questions.length &&
-			<div>
-				<a href={shareLink} target='_blank' className="m-2 button is-primary is-light m-plus-rounded-1c-bold">Xでシェア</a>
-			</div>
+		{ inQuiz && important >= 0 &&
+			<span className="chip important-badge">★ {important + 1}問目を一番大事にしています</span>
 		}
 
-		<div>
+		{ isResult &&
+			<section className="stack fade-in">
+				<div>
+					<p className="note">あなたへの</p>
+					<h2 className="section-title">おすすめのVTuberは......</h2>
+					<p className="note">※タップするとチャンネルが開きます</p>
+				</div>
 
-		{ answerCount > 0 && !isDirectResult &&
-			<button className="m-2 button is-info is-light m-plus-rounded-1c-bold" onClick={() => {
-			setMore(false)
-			handleBack()
+				<div className="vt-list">
+					{ getAnswers(more).map((vtuber, i) =>
+						<VTCard
+							vtuber={vtuber}
+							key={vtuber.name}
+							rank={i + 1}
+							featured={i === 0}
+							delay={i === 0 ? 0 : 120 + (i % 5) * 60}
+						/>
+					) }
+				</div>
+
+				<div className="row">
+					{ !more && answers.length > 5 &&
+						<button className="btn btn-primary" onClick={() => setMore(true)}>おかわりする</button>
+					}
+					<a href={shareLink} target='_blank' className="btn btn-x">
+						<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23Zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64Z" />
+						</svg>
+						でシェア
+					</a>
+				</div>
+			</section>
 		}
-		}>前の質問に戻る</button>
+
+		{ answerCount === -100 &&
+			<section className="stack fade-in">
+				<div>
+					<h2 className="section-title">ランダムに選ばれたVTuberは......</h2>
+					<p className="note">※タップするとチャンネルが開きます</p>
+				</div>
+				<RandomReveal pick={randomPickVT} pool={vts} />
+			</section>
 		}
 
 		{ (answerCount > 0 || answerCount === -100) &&
-			<button className="m-2 button is-warning is-light m-plus-rounded-1c-bold" onClick={() => {
-				reset()
-			}
-		}>最初にもどる</button>
+			<div className="row actions">
+				{ answerCount > 0 && !isDirectResult &&
+					<button className="btn btn-ghost btn-sm" onClick={() => {
+						setMore(false)
+						handleBack()
+					}}>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+						前の質問に戻る
+					</button>
+				}
+				<button className="btn btn-ghost btn-sm" onClick={() => {
+					reset()
+				}}>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+					最初にもどる
+				</button>
+			</div>
 		}
-		</div>
-		</div>
-		</div>
+
+		</main>
 		</>
 	)
 }
