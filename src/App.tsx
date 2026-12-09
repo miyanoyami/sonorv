@@ -592,7 +592,7 @@ function App() {
 				</p>
 
 				<div className="stat">
-					<span className="stat-num hl-cyan">{ vts.length }</span>
+					<span className="stat-num hl-coral">{ vts.length }</span>
 					<span className="stat-label">人の <span className="hl-cyan">VTuber</span> が登録されています</span>
 				</div>
 
